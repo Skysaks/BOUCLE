@@ -48,6 +48,79 @@
                 "see": "#main .card"
               }
             ]
+          },
+          {
+            "name": "une boucle complète : débrief, sujet, décision, exercice",
+            "steps": [
+              {
+                "click": "[data-action=clear-examples]",
+                "wait": 500
+              },
+              {
+                "fill": [
+                  "#c-opp",
+                  "Racing Exemple"
+                ]
+              },
+              {
+                "fill": [
+                  "#c-text",
+                  "Première mi-temps on a souffert quand leurs attaquants pressaient nos centraux. Sur les corners défensifs on perd le deuxième poteau deux fois. En deuxième mi-temps ils nous contrent après une perte côté droit."
+                ]
+              },
+              {
+                "click": "[data-action=extract]",
+                "text": [
+                  "#main h2",
+                  "3 observations"
+                ]
+              },
+              {
+                "click": "[data-action=confirm]",
+                "text": [
+                  "#main h2",
+                  "3 observations ajoutées"
+                ]
+              },
+              {
+                "click": "[data-action=go-sujets-refresh]",
+                "see": "[data-action=decide]"
+              },
+              {
+                "click": "[data-action=decide]"
+              },
+              {
+                "click": "[data-action=create-decision]",
+                "see": "[data-action=turn]"
+              },
+              {
+                "click": "[data-action=turn]",
+                "see": "[data-action=choose]"
+              },
+              {
+                "click": "[data-action=choose]",
+                "see": "[data-action=worked]"
+              },
+              {
+                "click": "[data-action=worked]"
+              },
+              {
+                "click": "#tabs [data-view=memoire]"
+              },
+              {
+                "fill": [
+                  "#q",
+                  "Quels problèmes reviennent le plus souvent ?"
+                ]
+              },
+              {
+                "click": "[data-action=ask]",
+                "text": [
+                  "#answer",
+                  "comptés en matchs"
+                ]
+              }
+            ]
           }
         ]
       }

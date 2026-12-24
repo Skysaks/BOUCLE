@@ -3,7 +3,7 @@
 :root{
   --bg:#EEF2EE; --surface:#FFFFFF; --sunk:#E3E9E4; --ink:#13201A; --muted:#56655C; --line:#CFD8D1;
   --pitch:#1D6A46; --pitch-ink:#FFFFFF; --pitch-soft:#DCEBE2; --bib:#E6DA33; --bib-ink:#1E1C05;
-  --good:#2B7A4B; --good-soft:#DDEFE3; --warn:#9A6312; --warn-soft:#F6E9CF; --bad:#B03636; --bad-soft:#F6DDDD;
+  --good:#236840; --good-soft:#DDEFE3; --warn:#7F4F0B; --warn-soft:#F6E9CF; --bad:#B03636; --bad-soft:#F6DDDD;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;

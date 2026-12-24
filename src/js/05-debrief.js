@@ -5,7 +5,7 @@ function vDebrief(){
   if(c.done){
     return `<section class="card"><p class="eyebrow">Débrief enregistré</p><h2>${c.done.obs} observation${c.done.obs>1?"s":""} ajoutée${c.done.obs>1?"s":""} à la mémoire</h2>
       <p class="muted">${c.done.rev ? `${c.done.rev} décision${c.done.rev>1?"s":""} réévaluée${c.done.rev>1?"s":""}. ` : ""}Prochaine étape : actualiser les sujets pour voir ce qui mérite d'être travaillé.</p>
-      <div class="row"><button class="btn primary" data-action="go-sujets-refresh" type="button" ${S.ai===false?"disabled":""}>Actualiser les sujets</button><button class="btn" data-action="new-debrief" type="button">Nouveau débrief</button></div></section>` + recentDebriefs();
+      <div class="row"><button class="btn primary" data-action="go-sujets-refresh" type="button" ${!peutAider()?"disabled":""}>Actualiser les sujets</button><button class="btn" data-action="new-debrief" type="button">Nouveau débrief</button></div></section>` + recentDebriefs();
   }
   if(c.step==="confirm"){
     const kept=c.extracted.filter(o=>o.keep).length;
@@ -13,7 +13,7 @@ function vDebrief(){
       <p class="muted small">Décochez ce qui est faux ou inutile. Touchez + / − pour corriger le sens.</p>
       <div class="list">${c.extracted.map((o,i)=>`<div class="obs ${o.keep?"":"off"}">
         <input type="checkbox" id="keep-${i}" data-action="keep" data-i="${i}" ${o.keep?"checked":""} aria-label="Garder l'observation ${i+1}">
-        <div><div class="meta">${phaseChip(o.phase)}<button class="chip ${o.valence==="+"?"plus":"minus"}" style="border:0;cursor:pointer" data-action="flip" data-i="${i}" type="button">${o.valence==="+"?"+ fonctionne":"− problème"}</button>${o.period?`<span class="chip">${esc(o.period)}</span>`:""}${(o.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}<span class="chip conf-${esc(o.certainty||"moyenne")}">certitude ${esc(o.certainty||"moyenne")}</span></div>
+        <div><div class="meta">${phaseChip(o.phase)}<button class="chip ${o.valence==="+"?"plus":"minus"}" style="border:0;cursor:pointer" data-action="flip" data-i="${i}" type="button">${o.valence==="+"?"+ fonctionne":"− problème"}</button>${o.period?`<span class="chip">${esc(o.period)}</span>`:""}${(o.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}${o.doute?`<span class="chip warn">sens à vérifier</span>`:""}<span class="chip conf-${esc(o.certainty||"moyenne")}">certitude ${esc(o.certainty||"moyenne")}</span></div>
           <p>${esc(o.text)}</p>${o.principle?`<p class="small muted">Principe : ${esc(o.principle)}</p>`:""}${o.hypothesis?`<p class="hyp">Hypothèse du staff : ${esc(o.hypothesis)}</p>`:""}</div></div>`).join("")}</div>
       ${manualAdd()}
       ${c.error?`<div class="banner err"><div>${esc(c.error)}</div></div>`:""}
@@ -34,7 +34,7 @@ function vDebrief(){
     <div class="card"><label class="f" for="c-text">Ce que vous avez vu<span class="hint">Parlez comme au vestiaire. Sur téléphone, touchez le micro du clavier pour dicter.</span>
       <textarea id="c-text" data-bind="cap.text" placeholder="Première mi-temps, on a souffert quand leur 6 venait décrocher. Nos deux attaquants pressaient trop haut et le milieu sortait trop tard. Par contre la sortie côté droit a bien fonctionné…">${esc(c.text)}</textarea></label>
       ${c.error?`<div class="banner err"><div>${esc(c.error)}</div></div>`:""}
-      <div class="row">${c.busy?thinking("Claude structure votre débrief… (5 à 30 s)"):`<button class="btn primary" data-action="extract" type="button" ${S.ai===false||!S.canWrite?"disabled":""}>Extraire les observations</button><button class="btn ghost" data-action="manual" type="button" ${!S.canWrite?"disabled":""}>Saisir à la main</button>`}</div>
+      <div class="row">${c.busy?thinking("Lecture de votre débrief…"):`<button class="btn primary" data-action="extract" type="button" ${!peutAider()||!S.canWrite?"disabled":""}>Extraire les observations</button><button class="btn ghost" data-action="manual" type="button" ${!S.canWrite?"disabled":""}>Saisir à la main</button>`}</div>
     </div></section>` + recentDebriefs();
 }
 function manualAdd(){
@@ -46,7 +46,7 @@ function manualAdd(){
 }
 function recentDebriefs(){
   const ds=[...S.debriefs].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
-  if(!ds.length) return S.mode==="live"?`<section class="card flat empty"><h3>Aucun débrief pour l'instant</h3><p class="muted">Après votre prochain match, dictez trois minutes de ce que vous avez vu. Boucle en tire les observations.</p></section>`:"";
+  if(!ds.length) return S.mode!=="loading"?`<section class="card flat empty"><h3>Aucun débrief pour l'instant</h3><p class="muted">Après votre prochain match, dictez trois minutes de ce que vous avez vu. Boucle en tire les observations.</p></section>`:"";
   return `<section class="card"><p class="eyebrow">Derniers débriefs</p><div>${ds.map(d=>{ const n=S.observations.filter(o=>o.debriefId===d.id).length; const r=resultOf(d.us,d.them); return `<div class="line"><div><strong>${esc(d.opponent||"Match")}</strong> <span class="muted small">${fmtDate(d.date)}${d.shape?" · "+esc(d.shape):""}</span>${d.example?` <span class="chip">exemple</span>`:""}</div><div class="num">${r?`${esc(d.us)}-${esc(d.them)} <span class="chip ${r==="V"?"plus":r==="D"?"minus":""}">${r}</span>`:""} <span class="muted small">${n} obs.</span></div></div>`; }).join("")}</div></section>`;
 }
 

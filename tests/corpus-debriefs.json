@@ -1,0 +1,187 @@
+{
+ "note": "Phrases inventées et étiquetées à la main. « reglage » a servi à compléter le vocabulaire ; « temoin » a été écrit ensuite et mesuré une seule fois, avant toute correction : 12 phases justes sur 16, 10 sens justes sur 16.",
+ "reglage": [
+  [
+   "On a mis du temps à ressortir le ballon, Nolan se retrouvait seul face à deux joueurs",
+   "Construction",
+   "-"
+  ],
+  [
+   "Leur bloc nous a laissés jouer mais on n'a jamais trouvé personne entre les lignes",
+   "Progression",
+   "-"
+  ],
+  [
+   "Notre gardien a très bien relancé à la main sur les côtés",
+   "Construction",
+   "+"
+  ],
+  [
+   "À chaque ballon perdu au milieu ils partaient à trois vers notre but",
+   "Transition défensive",
+   "-"
+  ],
+  [
+   "Hugo a sauvé deux fois la défense en revenant très vite",
+   "Transition défensive",
+   "+"
+  ],
+  [
+   "Le coup franc de la 40e minute aurait dû être mieux défendu",
+   "CPA",
+   "-"
+  ],
+  [
+   "On marque sur corner, exactement la combinaison travaillée jeudi",
+   "CPA",
+   "+"
+  ],
+  [
+   "Nos attaquants n'ont pas pressé ensemble, leur défenseur central a eu tout son temps",
+   "Pressing",
+   "-"
+  ],
+  [
+   "En deuxième mi-temps on les a étouffés dans leur camp",
+   "Pressing",
+   "+"
+  ],
+  [
+   "Six frappes dans la surface, aucune cadrée",
+   "Finition",
+   "-"
+  ],
+  [
+   "Ilyes a mis les deux seules occasions qu'il a eues",
+   "Finition",
+   "+"
+  ],
+  [
+   "Dès qu'on récupérait le ballon on cherchait Sacha dans la profondeur et ça passait",
+   "Transition offensive",
+   "+"
+  ],
+  [
+   "On récupère haut mais on ralentit le jeu tout de suite",
+   "Transition offensive",
+   "-"
+  ],
+  [
+   "Le milieu était coupé en deux, ils recevaient toujours entre nos lignes",
+   "Défense organisée",
+   "-"
+  ],
+  [
+   "Notre bloc est resté compact pendant une heure",
+   "Défense organisée",
+   "+"
+  ],
+  [
+   "On a perdu nos nerfs après le carton jaune",
+   "Gestion du match",
+   "-"
+  ],
+  [
+   "Les dix dernières minutes ont été bien gérées malgré la fatigue",
+   "Gestion du match",
+   "+"
+  ],
+  [
+   "Beaux renversements de jeu vers Tom côté gauche",
+   "Progression",
+   "+"
+  ],
+  [
+   "Les latéraux n'étaient pas rentrés quand on a pris le deuxième but",
+   "Transition défensive",
+   "-"
+  ],
+  [
+   "Le 6 a su se rendre disponible pour casser leur pression",
+   "Construction",
+   "+"
+  ]
+ ],
+ "temoin": [
+  [
+   "Leur numéro 10 se baladait dans le dos de nos milieux",
+   "Défense organisée",
+   "-"
+  ],
+  [
+   "Mathis a récupéré énormément de ballons juste après nos pertes",
+   "Transition défensive",
+   "+"
+  ],
+  [
+   "On n'a pas su ressortir quand ils sont montés à quatre",
+   "Construction",
+   "-"
+  ],
+  [
+   "Nos centraux ont relancé proprement toute la première période",
+   "Construction",
+   "+"
+  ],
+  [
+   "Le deuxième but arrive sur un corner mal repoussé",
+   "CPA",
+   "-"
+  ],
+  [
+   "Coup franc direct de Rayan, superbe",
+   "CPA",
+   "+"
+  ],
+  [
+   "Nos ailiers ont pressé trop tôt et le reste n'a pas suivi",
+   "Pressing",
+   "-"
+  ],
+  [
+   "Pressing bien coordonné sur leurs passes en retrait",
+   "Pressing",
+   "+"
+  ],
+  [
+   "Quatre occasions nettes et un seul but",
+   "Finition",
+   "-"
+  ],
+  [
+   "Enzo a enfin cadré ses frappes",
+   "Finition",
+   "+"
+  ],
+  [
+   "Quand on récupère, la première passe part toujours derrière",
+   "Transition offensive",
+   "-"
+  ],
+  [
+   "Projection rapide à trois sur le deuxième but",
+   "Transition offensive",
+   "+"
+  ],
+  [
+   "Notre ligne défensive a joué trop bas, trop d'espace devant elle",
+   "Défense organisée",
+   "-"
+  ],
+  [
+   "On a changé de côté plus vite et trouvé Léo entre les lignes",
+   "Progression",
+   "+"
+  ],
+  [
+   "On joue trop dans les pieds, jamais vers l'avant",
+   "Progression",
+   "-"
+  ],
+  [
+   "Rien lâché dans le dernier quart d'heure malgré l'infériorité",
+   "Gestion du match",
+   "+"
+  ]
+ ]
+}

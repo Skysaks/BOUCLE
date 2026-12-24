@@ -3,9 +3,9 @@ function vSujets(){
   const sj=S.sujets, open=S.topics.filter(t=>t.status==="open"), done=S.topics.filter(t=>t.status!=="open");
   const nObs=realOnly(S.observations).length;
   return `<section class="sect"><div class="secthead"><div><p class="eyebrow">Insight</p><h2>Ce qui mérite peut-être d'être travaillé</h2></div>
-      <button class="btn primary" data-action="refresh-topics" type="button" ${sj.busy||S.ai===false||!S.canWrite||!nObs?"disabled":""}>${sj.busy?"Analyse…":"Actualiser les sujets"}</button></div>
+      <button class="btn primary" data-action="refresh-topics" type="button" ${sj.busy||!peutAider()||!S.canWrite||!nObs?"disabled":""}>${sj.busy?"Analyse…":"Actualiser les sujets"}</button></div>
     <p class="muted small">Trois sujets au maximum, tirés de vos observations confirmées. La confiance dépend du nombre de matchs où le sujet revient : 1 à 2 matchs = hypothèse, 3 à 5 = tendance, 6 et plus = récurrent.</p>
-    ${sj.busy?`<div class="card">${thinking("Claude relit vos dernières observations…")}</div>`:""}
+    ${sj.busy?`<div class="card">${thinking("Relecture de vos dernières observations…")}</div>`:""}
     ${sj.error?`<div class="banner err"><div>${esc(sj.error)}</div></div>`:""}
     ${!open.length && !sj.busy ? `<div class="card flat empty"><h3>Aucun sujet ouvert</h3><p class="muted">${nObs?"Actualisez les sujets après chaque débrief.":"Faites d'abord un débrief : les sujets naissent de vos observations."}</p></div>`:""}
     ${open.map(topicCard).join("")}

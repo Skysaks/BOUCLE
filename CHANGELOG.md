@@ -2,6 +2,22 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [1.1.0] — 2026-12-24
+
+### Ajouté
+
+- **La démonstration s'utilise pour de vrai** : débriefs, sujets, décisions et revues s'enregistrent dans le navigateur (`localStorage`). On peut repartir d'une saison vide, puis revoir l'exemple.
+- **Moteur local sans IA** (`11-regles-locales.js`) : lecture du débrief, trois sujets au plus, exercices, réponses de la mémoire qui citent les matchs.
+- Banque de 21 exercices : sept thèmes, trois approches chacun.
+- Mention « sens à vérifier » quand le moteur ne sait pas trancher entre problème et point fort.
+- Tests du moteur, corpus de 36 phrases étiquetées et parcours complet du débrief à l'exercice.
+- README en anglais.
+- Contrôle d'accessibilité WCAG 2 A et AA (axe-core) après chaque geste des parcours de test.
+
+### Modifié
+
+- Textes d'attente neutres, valables avec ou sans modèle de langage.
+
 ## [1.0.0] — 2026-11-25
 
 ### Ajouté

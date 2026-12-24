@@ -26,10 +26,10 @@ function renderChrome(){
 function banners(){
   let h="";
   if(S.mode==="loading") h+=`<div class="banner info"><div class="thinking"><span class="spin"></span>Ouverture de la mémoire du staff…</div></div>`;
-  if(S.mode==="demo") h+=`<div class="banner info"><div><strong>Démonstration.</strong> Saison d'exemple fictive, en lecture seule. L'espace partagé du staff et l'assistant IA s'activent dans la version hébergée.</div></div>`;
+  if(S.mode==="local") h+=`<div class="banner info"><div><strong>Essai libre, ${S.sansStockage?"rien n'est conservé dans ce navigateur":"enregistré dans ce navigateur"}.</strong> ${hasExamples()?"La saison du FC Exemple est fictive. ":""}Le débrief est lu par des règles, sans IA : relisez avant de confirmer.</div><button class="btn" data-action="${hasExamples()?"clear-examples":"reset-local"}" type="button" ${S.set.busy?"disabled":""}>${hasExamples()?"Partir d'une saison vide":"Revoir l'exemple"}</button></div>`;
   if(S.mode==="live" && !S.canWrite) h+=`<div class="banner info"><div><strong>Lecture seule.</strong> Votre accès permet de consulter, pas d'enregistrer. Demandez un accès Contributeur au propriétaire.</div></div>`;
   if(S.mode==="live" && hasExamples() && S.canWrite) h+=`<div class="banner ex"><div><strong>Saison d'exemple (FC Exemple, données fictives).</strong> Parcourez la boucle, puis effacez l'exemple avant votre premier vrai débrief.</div><button class="btn" data-action="clear-examples" type="button" ${S.set.busy?"disabled":""}>${S.set.busy?"Effacement…":"Effacer l'exemple"}</button></div>`;
-  if(S.ai===false && S.mode!=="demo") h+=`<div class="banner info"><div><strong>Assistant IA indisponible ici.</strong> Vous pouvez saisir les observations à la main ; l'extraction, les sujets et les propositions d'entraînement sont désactivés.</div></div>`;
+  if(!peutAider() && S.mode!=="loading") h+=`<div class="banner info"><div><strong>Assistant IA indisponible ici.</strong> Vous pouvez saisir les observations à la main ; l'extraction, les sujets et les propositions d'entraînement sont désactivés.</div></div>`;
   return h;
 }
 const thinking = t => `<div class="thinking"><span class="spin"></span>${esc(t)}</div>`;

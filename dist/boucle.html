@@ -21,7 +21,7 @@
 :root{
   --bg:#EEF2EE; --surface:#FFFFFF; --sunk:#E3E9E4; --ink:#13201A; --muted:#56655C; --line:#CFD8D1;
   --pitch:#1D6A46; --pitch-ink:#FFFFFF; --pitch-soft:#DCEBE2; --bib:#E6DA33; --bib-ink:#1E1C05;
-  --good:#2B7A4B; --good-soft:#DDEFE3; --warn:#9A6312; --warn-soft:#F6E9CF; --bad:#B03636; --bad-soft:#F6DDDD;
+  --good:#236840; --good-soft:#DDEFE3; --warn:#7F4F0B; --warn-soft:#F6E9CF; --bad:#B03636; --bad-soft:#F6DDDD;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -279,6 +279,7 @@ const resultOf = (us,them) => (us===""||them===""||us==null||them==null) ? "" : 
 const byId = (arr,id) => arr.find(x=>x.id===id);
 const realOnly = arr => { const real = arr.filter(x=>!x.example); return real.length ? real : arr; };
 const hasExamples = () => [S.debriefs,S.observations,S.topics,S.decisions].some(a=>a.some(x=>x.example)) || S.team.example;
+const peutAider = () => S.local || S.ai!==false;
 const pct = (a,b) => b ? Math.round(100*a/b) : null;
 
 function debriefLabel(id){ const d=byId(S.debriefs,id); if(!d) return "match supprimé"; const r=resultOf(d.us,d.them); return `${fmtDate(d.date)} · ${d.opponent||"adversaire"}${d.shape?` (${d.shape})`:""}${r?` · ${d.us}-${d.them}`:""}`; }
@@ -342,10 +343,10 @@ function renderChrome(){
 function banners(){
   let h="";
   if(S.mode==="loading") h+=`<div class="banner info"><div class="thinking"><span class="spin"></span>Ouverture de la mémoire du staff…</div></div>`;
-  if(S.mode==="demo") h+=`<div class="banner info"><div><strong>Démonstration.</strong> Saison d'exemple fictive, en lecture seule. L'espace partagé du staff et l'assistant IA s'activent dans la version hébergée.</div></div>`;
+  if(S.mode==="local") h+=`<div class="banner info"><div><strong>Essai libre, ${S.sansStockage?"rien n'est conservé dans ce navigateur":"enregistré dans ce navigateur"}.</strong> ${hasExamples()?"La saison du FC Exemple est fictive. ":""}Le débrief est lu par des règles, sans IA : relisez avant de confirmer.</div><button class="btn" data-action="${hasExamples()?"clear-examples":"reset-local"}" type="button" ${S.set.busy?"disabled":""}>${hasExamples()?"Partir d'une saison vide":"Revoir l'exemple"}</button></div>`;
   if(S.mode==="live" && !S.canWrite) h+=`<div class="banner info"><div><strong>Lecture seule.</strong> Votre accès permet de consulter, pas d'enregistrer. Demandez un accès Contributeur au propriétaire.</div></div>`;
   if(S.mode==="live" && hasExamples() && S.canWrite) h+=`<div class="banner ex"><div><strong>Saison d'exemple (FC Exemple, données fictives).</strong> Parcourez la boucle, puis effacez l'exemple avant votre premier vrai débrief.</div><button class="btn" data-action="clear-examples" type="button" ${S.set.busy?"disabled":""}>${S.set.busy?"Effacement…":"Effacer l'exemple"}</button></div>`;
-  if(S.ai===false && S.mode!=="demo") h+=`<div class="banner info"><div><strong>Assistant IA indisponible ici.</strong> Vous pouvez saisir les observations à la main ; l'extraction, les sujets et les propositions d'entraînement sont désactivés.</div></div>`;
+  if(!peutAider() && S.mode!=="loading") h+=`<div class="banner info"><div><strong>Assistant IA indisponible ici.</strong> Vous pouvez saisir les observations à la main ; l'extraction, les sujets et les propositions d'entraînement sont désactivés.</div></div>`;
   return h;
 }
 const thinking = t => `<div class="thinking"><span class="spin"></span>${esc(t)}</div>`;
@@ -359,7 +360,7 @@ function vDebrief(){
   if(c.done){
     return `<section class="card"><p class="eyebrow">Débrief enregistré</p><h2>${c.done.obs} observation${c.done.obs>1?"s":""} ajoutée${c.done.obs>1?"s":""} à la mémoire</h2>
       <p class="muted">${c.done.rev ? `${c.done.rev} décision${c.done.rev>1?"s":""} réévaluée${c.done.rev>1?"s":""}. ` : ""}Prochaine étape : actualiser les sujets pour voir ce qui mérite d'être travaillé.</p>
-      <div class="row"><button class="btn primary" data-action="go-sujets-refresh" type="button" ${S.ai===false?"disabled":""}>Actualiser les sujets</button><button class="btn" data-action="new-debrief" type="button">Nouveau débrief</button></div></section>` + recentDebriefs();
+      <div class="row"><button class="btn primary" data-action="go-sujets-refresh" type="button" ${!peutAider()?"disabled":""}>Actualiser les sujets</button><button class="btn" data-action="new-debrief" type="button">Nouveau débrief</button></div></section>` + recentDebriefs();
   }
   if(c.step==="confirm"){
     const kept=c.extracted.filter(o=>o.keep).length;
@@ -367,7 +368,7 @@ function vDebrief(){
       <p class="muted small">Décochez ce qui est faux ou inutile. Touchez + / − pour corriger le sens.</p>
       <div class="list">${c.extracted.map((o,i)=>`<div class="obs ${o.keep?"":"off"}">
         <input type="checkbox" id="keep-${i}" data-action="keep" data-i="${i}" ${o.keep?"checked":""} aria-label="Garder l'observation ${i+1}">
-        <div><div class="meta">${phaseChip(o.phase)}<button class="chip ${o.valence==="+"?"plus":"minus"}" style="border:0;cursor:pointer" data-action="flip" data-i="${i}" type="button">${o.valence==="+"?"+ fonctionne":"− problème"}</button>${o.period?`<span class="chip">${esc(o.period)}</span>`:""}${(o.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}<span class="chip conf-${esc(o.certainty||"moyenne")}">certitude ${esc(o.certainty||"moyenne")}</span></div>
+        <div><div class="meta">${phaseChip(o.phase)}<button class="chip ${o.valence==="+"?"plus":"minus"}" style="border:0;cursor:pointer" data-action="flip" data-i="${i}" type="button">${o.valence==="+"?"+ fonctionne":"− problème"}</button>${o.period?`<span class="chip">${esc(o.period)}</span>`:""}${(o.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}${o.doute?`<span class="chip warn">sens à vérifier</span>`:""}<span class="chip conf-${esc(o.certainty||"moyenne")}">certitude ${esc(o.certainty||"moyenne")}</span></div>
           <p>${esc(o.text)}</p>${o.principle?`<p class="small muted">Principe : ${esc(o.principle)}</p>`:""}${o.hypothesis?`<p class="hyp">Hypothèse du staff : ${esc(o.hypothesis)}</p>`:""}</div></div>`).join("")}</div>
       ${manualAdd()}
       ${c.error?`<div class="banner err"><div>${esc(c.error)}</div></div>`:""}
@@ -388,7 +389,7 @@ function vDebrief(){
     <div class="card"><label class="f" for="c-text">Ce que vous avez vu<span class="hint">Parlez comme au vestiaire. Sur téléphone, touchez le micro du clavier pour dicter.</span>
       <textarea id="c-text" data-bind="cap.text" placeholder="Première mi-temps, on a souffert quand leur 6 venait décrocher. Nos deux attaquants pressaient trop haut et le milieu sortait trop tard. Par contre la sortie côté droit a bien fonctionné…">${esc(c.text)}</textarea></label>
       ${c.error?`<div class="banner err"><div>${esc(c.error)}</div></div>`:""}
-      <div class="row">${c.busy?thinking("Claude structure votre débrief… (5 à 30 s)"):`<button class="btn primary" data-action="extract" type="button" ${S.ai===false||!S.canWrite?"disabled":""}>Extraire les observations</button><button class="btn ghost" data-action="manual" type="button" ${!S.canWrite?"disabled":""}>Saisir à la main</button>`}</div>
+      <div class="row">${c.busy?thinking("Lecture de votre débrief…"):`<button class="btn primary" data-action="extract" type="button" ${!peutAider()||!S.canWrite?"disabled":""}>Extraire les observations</button><button class="btn ghost" data-action="manual" type="button" ${!S.canWrite?"disabled":""}>Saisir à la main</button>`}</div>
     </div></section>` + recentDebriefs();
 }
 function manualAdd(){
@@ -400,7 +401,7 @@ function manualAdd(){
 }
 function recentDebriefs(){
   const ds=[...S.debriefs].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
-  if(!ds.length) return S.mode==="live"?`<section class="card flat empty"><h3>Aucun débrief pour l'instant</h3><p class="muted">Après votre prochain match, dictez trois minutes de ce que vous avez vu. Boucle en tire les observations.</p></section>`:"";
+  if(!ds.length) return S.mode!=="loading"?`<section class="card flat empty"><h3>Aucun débrief pour l'instant</h3><p class="muted">Après votre prochain match, dictez trois minutes de ce que vous avez vu. Boucle en tire les observations.</p></section>`:"";
   return `<section class="card"><p class="eyebrow">Derniers débriefs</p><div>${ds.map(d=>{ const n=S.observations.filter(o=>o.debriefId===d.id).length; const r=resultOf(d.us,d.them); return `<div class="line"><div><strong>${esc(d.opponent||"Match")}</strong> <span class="muted small">${fmtDate(d.date)}${d.shape?" · "+esc(d.shape):""}</span>${d.example?` <span class="chip">exemple</span>`:""}</div><div class="num">${r?`${esc(d.us)}-${esc(d.them)} <span class="chip ${r==="V"?"plus":r==="D"?"minus":""}">${r}</span>`:""} <span class="muted small">${n} obs.</span></div></div>`; }).join("")}</div></section>`;
 }
 
@@ -409,9 +410,9 @@ function vSujets(){
   const sj=S.sujets, open=S.topics.filter(t=>t.status==="open"), done=S.topics.filter(t=>t.status!=="open");
   const nObs=realOnly(S.observations).length;
   return `<section class="sect"><div class="secthead"><div><p class="eyebrow">Insight</p><h2>Ce qui mérite peut-être d'être travaillé</h2></div>
-      <button class="btn primary" data-action="refresh-topics" type="button" ${sj.busy||S.ai===false||!S.canWrite||!nObs?"disabled":""}>${sj.busy?"Analyse…":"Actualiser les sujets"}</button></div>
+      <button class="btn primary" data-action="refresh-topics" type="button" ${sj.busy||!peutAider()||!S.canWrite||!nObs?"disabled":""}>${sj.busy?"Analyse…":"Actualiser les sujets"}</button></div>
     <p class="muted small">Trois sujets au maximum, tirés de vos observations confirmées. La confiance dépend du nombre de matchs où le sujet revient : 1 à 2 matchs = hypothèse, 3 à 5 = tendance, 6 et plus = récurrent.</p>
-    ${sj.busy?`<div class="card">${thinking("Claude relit vos dernières observations…")}</div>`:""}
+    ${sj.busy?`<div class="card">${thinking("Relecture de vos dernières observations…")}</div>`:""}
     ${sj.error?`<div class="banner err"><div>${esc(sj.error)}</div></div>`:""}
     ${!open.length && !sj.busy ? `<div class="card flat empty"><h3>Aucun sujet ouvert</h3><p class="muted">${nObs?"Actualisez les sujets après chaque débrief.":"Faites d'abord un débrief : les sujets naissent de vos observations."}</p></div>`:""}
     ${open.map(topicCard).join("")}
@@ -454,9 +455,9 @@ function decCard(d){
       <div class="row">${d.workedAt?`<span class="ok small">Travaillée le ${fmtDate(d.workedAt)}</span>`:`<button class="btn" data-action="worked" data-id="${d.id}" type="button" ${!S.canWrite?"disabled":""}>Travaillée à l'entraînement</button>`}<button class="btn ghost" data-action="reopen-options" data-id="${d.id}" type="button" ${!S.canWrite?"disabled":""}>Changer d'approche</button></div></div>`;
   } else if(d.options && d.options.length && st.open[d.id]!==false){
     inter=`<div class="sect" style="border-top:1px solid var(--line);padding-top:12px"><p class="eyebrow">Trois façons de le travailler</p><div class="opts">${d.options.map((o,k)=>`<div class="opt"><p class="appr">${esc(APPROACH[o.approach]||o.approach)}</p><h3>${esc(o.title)}</h3>${o.fromGraph===false?`<span class="chip warn">hors référentiel</span>`:`<span class="chip phase">référentiel staff</span>`}<dl><dt>Pourquoi</dt><dd>${esc(o.why)}</dd><dt>Comportement attendu</dt><dd>${esc(o.expected)}</dd><dt>Contrainte</dt><dd>${esc(o.constraint)}</dd><dt>Organisation</dt><dd>${esc(o.setup)}</dd><dt>Consignes</dt><dd><ul>${(o.cues||[]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></dd><dt>Réussite</dt><dd>${esc(o.success)}</dd><dt>Compromis</dt><dd>${esc(o.tradeoff)}</dd></dl><button class="btn primary" data-action="choose" data-id="${d.id}" data-k="${k}" type="button" ${!S.canWrite?"disabled":""}>Choisir</button></div>`).join("")}</div>
-      <div class="row"><button class="btn ghost" data-action="turn" data-id="${d.id}" type="button" ${busy||S.ai===false?"disabled":""}>Proposer trois autres</button></div></div>`;
+      <div class="row" ${S.local?"hidden":""}><button class="btn ghost" data-action="turn" data-id="${d.id}" type="button" ${busy||!peutAider()?"disabled":""}>Proposer trois autres</button></div></div>`;
   } else {
-    inter=`<div class="row" style="border-top:1px solid var(--line);padding-top:12px">${busy?thinking("Claude part du référentiel staff… (10 à 40 s)"):`<button class="btn primary" data-action="turn" data-id="${d.id}" type="button" ${S.ai===false||!S.canWrite?"disabled":""}>Transformer en entraînement</button>`}</div>`;
+    inter=`<div class="row" style="border-top:1px solid var(--line);padding-top:12px">${busy?thinking("Recherche dans le référentiel du staff…"):`<button class="btn primary" data-action="turn" data-id="${d.id}" type="button" ${!peutAider()||!S.canWrite?"disabled":""}>Transformer en entraînement</button>`}</div>`;
   }
   return `<article class="card"><div class="chips">${phaseChip(d.phase)}${d.example?`<span class="chip">exemple</span>`:""}</div>
     <h3>${esc(d.title)}</h3>${d.problem?`<p class="muted">${esc(d.problem)}</p>`:""}
@@ -480,9 +481,9 @@ function vMemoire(){
   return `<section class="sect"><div><p class="eyebrow">Mémoire du staff</p><h2>Interroger la saison</h2></div>
     <div class="card"><label class="f" for="q">Votre question<input type="text" id="q" data-bind="mem.q" value="${esc(m.q)}" placeholder="Contre les 4-4-2, qu'avons-nous essayé ?"></label>
       <div class="qchips">${qs.map((q,i)=>`<button type="button" data-action="q" data-i="${i}">${esc(q)}</button>`).join("")}</div>
-      <div class="row">${m.busy?`<button class="btn" data-action="stop" type="button">Arrêter</button>`:`<button class="btn primary" data-action="ask" type="button" ${S.ai===false?"disabled":""}>Demander</button>`}</div>
+      <div class="row">${m.busy?`<button class="btn" data-action="stop" type="button">Arrêter</button>`:`<button class="btn primary" data-action="ask" type="button" ${!peutAider()?"disabled":""}>Demander</button>`}</div>
       ${m.error?`<div class="banner err"><div>${esc(m.error)}</div></div>`:""}
-      ${m.busy&&!m.answer?thinking("Claude relit vos débriefs, décisions et revues…"):""}
+      ${m.busy&&!m.answer?thinking("Relecture des débriefs, décisions et revues…"):""}
       ${m.answer?`<div class="answer" id="answer">${esc(m.answer)}</div><p class="small muted">Réponse construite uniquement à partir de votre mémoire. Une évolution observée n'est pas une preuve de cause.</p>`:""}
     </div>
     <div class="card"><div class="secthead"><div><p class="eyebrow">Parcourir</p><h3>${obs.length} observation${obs.length>1?"s":""}</h3></div></div>
@@ -507,7 +508,7 @@ function vBoucles(){
   const t=S.team;
   return `<section class="sect"><div><p class="eyebrow">North Star</p><h2>Boucles fermées</h2></div>
     <div class="card"><div class="big"><span class="n num">${m.closedMonth}</span><div><p><strong>boucle${m.closedMonth>1?"s":""} fermée${m.closedMonth>1?"s":""} avec preuves ce mois-ci</strong></p><p class="small muted">${m.active} boucle${m.active>1?"s":""} active${m.active>1?"s":""}. Une revue couvre environ 3 matchs : visez une boucle fermée toutes les 3 à 4 semaines.</p></div></div></div>
-    <div class="card"><p class="eyebrow">Où la boucle casse</p><div class="tablewrap"><table class="kpi"><thead><tr><th>Indicateur</th><th>Valeur</th><th style="width:30%">Taux</th></tr></thead><tbody>
+    <div class="card"><p class="eyebrow">Où la boucle casse</p><div class="tablewrap" tabindex="0" role="region" aria-label="Indicateurs de la boucle"><table class="kpi"><thead><tr><th>Indicateur</th><th>Valeur</th><th style="width:30%">Taux</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td><strong>${r[0]}</strong><br><span class="small muted">${r[1]}. ${r[4]}</span></td><td class="v">${r[2]}</td><td>${r[3]==null?"":`<div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar grow"><i style="width:${r[3]}%"></i></div><span class="num small">${r[3]} %</span></div>`}</td></tr>`).join("")}
     </tbody></table></div></div>
     ${tl.length?`<div class="card"><p class="eyebrow">Chaque boucle, de l'observation au verdict</p><div class="timeline">${tl.map(d=>`<div class="tl"><div class="small muted num">${fmtDate(d.createdAt)}${d.closedAt?` → ${fmtDate(d.closedAt)}`:""}</div><div><p><strong>${esc(d.title)}</strong></p><p class="small muted">${(d.evidenceIds||[]).length} observation${(d.evidenceIds||[]).length>1?"s":""} · ${d.intervention?esc(APPROACH[d.intervention.approach]||""):"pas d'intervention"} · ${reviewsDone(d)}/${d.reviewAfter||3} revues · ${d.status==="closed"?`<span class="v-${esc(d.outcome)}">${esc(d.outcome)}</span>`:"en cours"}</p></div></div>`).join("")}</div></div>`:""}
@@ -516,7 +517,7 @@ function vBoucles(){
       <label class="f" for="t-level">Niveau<select id="t-level" data-bind="team.level"><option value="semi-pro" ${t.level==="semi-pro"?"selected":""}>Semi-pro (R1 à N2)</option><option value="academie" ${t.level==="academie"?"selected":""}>Académie</option><option value="amateur" ${t.level==="amateur"?"selected":""}>Amateur</option></select></label>
       <label class="f" for="t-cat">Catégorie<input type="text" id="t-cat" data-bind="team.category" value="${esc(t.category)}" placeholder="Seniors R1, U17…"></label></div>
       <div class="row"><button class="btn" data-action="save-team" type="button" ${!S.canWrite?"disabled":""}>Enregistrer</button>${S.set.msg?`<span class="small ok">${esc(S.set.msg)}</span>`:""}</div>
-      <p class="small muted">Toutes les personnes qui ont accès à cette page voient et complètent la même mémoire : invitez votre staff en Contributeur.</p></div>
+      <p class="small muted">${S.local?"Cette mémoire reste dans ce navigateur. L'espace partagé par le staff existe dans la version hébergée.":"Toutes les personnes qui ont accès à cette page voient et complètent la même mémoire : invitez votre staff en Contributeur."}</p></div>
   </section>`;
 }
 
@@ -548,7 +549,7 @@ document.addEventListener("click", async e=>{
     if(a==="extract") return await extract();
     if(a==="manual"){ S.cap.step="confirm"; S.cap.extracted=[]; S.cap.error=""; render(); return; }
     if(a==="manual-add"){ const txt=$("m-text").value.trim(); if(!txt) return; S.cap.extracted.push({phase:$("m-phase").value, valence:$("m-val").value, text:txt, principle:"", players:[], period:"", hypothesis:"", certainty:"moyenne", keep:true}); render(); return; }
-    if(a==="flip"){ const o=S.cap.extracted[Number(el.dataset.i)]; o.valence=o.valence==="+"?"-":"+"; render(); return; }
+    if(a==="flip"){ const o=S.cap.extracted[Number(el.dataset.i)]; o.valence=o.valence==="+"?"-":"+"; o.doute=false; render(); return; }
     if(a==="back-write"){ S.cap.step="write"; render(); return; }
     if(a==="confirm") return await confirmDebrief();
     if(a==="new-debrief"){ S.cap.done=null; S.cap.step="write"; render(); return; }
@@ -569,6 +570,7 @@ document.addEventListener("click", async e=>{
     if(a==="stop"){ memCtl && memCtl.abort(); return; }
     if(a==="save-team"){ await db.doc("meta/team").set({name:S.team.name.trim(), level:S.team.level, category:S.team.category.trim(), updatedAt:new Date().toISOString()}); S.set.msg="Enregistré"; render(); setTimeout(()=>{S.set.msg="";render();},2000); return; }
     if(a==="clear-examples") return await clearExamples();
+    if(a==="reset-local"){ db.reinitialiser(); S.view="debrief"; render(); return; }
   }catch(err){ dbFail(err); }
 });
 function dbFail(err){
@@ -578,13 +580,180 @@ function dbFail(err){
   S.cap.error=msg; S.cap.busy=false; render();
 }
 
-/* ---------- appels à Claude ---------- */
+/* ---------- moteur local : lecture du débrief, sujets, exercices et mémoire, par règles, sans IA ---------- */
+const plat = s => String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'");
+
+/* Thèmes de jeu : le mot-clé trouvé donne la phase, le principe, le sujet et l'indicateur à compter. */
+const THEMES = [
+  {id:"cpa", phase:"CPA", rx:/\b(corners?|coups? francs?|coups? de pied arretes?|cpa|penaltys?|touches? longues?|(?:deuxieme|second|premier) poteau)\b/g, poids:4, principe:"Marquage sur coup de pied arrêté", sujet:"Défendre les coups de pied arrêtés", kpi:"Duels gagnés / corners concédés"},
+  {id:"sortie", phase:"Construction", rx:/\b(sorties? (?:courtes?|de pressing|de balle|propres?)|casser leur pression|relances?|ressort\w*|jou(?:e|ent|ait|aient|ons) long|dos au jeu|(?:nos|notre|les) centr(?:aux|al) (?:jou|relanc)\w*|construction|(?:leur|leurs)[^.]{0,30}press\w*|pression de leur|creer un angle|cache derriere)\b/g, poids:3, principe:"Créer un joueur libre", sujet:"Sortir proprement sous pression", kpi:"Sorties réussies / tentatives face au pressing"},
+  {id:"perte", phase:"Transition défensive", rx:/\b((?:a|apres) la perte|(?:une|chaque|apres une) perte|pertes?|ballons? perdus?|on perd le ballon|revien\w* (?:tres )?vite|en revenant|(?:pas|jamais) (?:rentres?|revenus?|replaces?)|(?:nous|on se fait) contr\w*|contre-attaques? adverses?|repli\w*|rest defence|contre-press\w*|(?:deux|trois|2|3) contre (?:deux|trois|2|3)|personne ne couvre|couverture|latera\w* (?:droit |gauche )?(?:mont\w*|restent hauts?)|mont\w* ensemble|recuperations? en moins)\b/g, poids:3, principe:"Garder une couverture à la perte", sujet:"Couvrir derrière à la perte", kpi:"Récupérations en moins de 5 s / pertes"},
+  {id:"pressing", phase:"Pressing", rx:/\b((?:nos|notre|on|nous)[^.]{0,28}press\w*|etouff\w*|dans leur camp|pressing haut|declench\w*|sort\w* trop tard|cadrer? le porteur)\b/g, poids:3, principe:"Presser ensemble", sujet:"Déclencher le pressing ensemble", kpi:"Pressings à trois joueurs ou plus / déclenchements"},
+  {id:"finition", phase:"Finition", rx:/\b(frappes?|occasions?|centres? en retrait|dernier geste|dernieres? passes?|cadr(?:e|ee|ees|er)|finition|debordements?|buts? sur|face a face|devant le but)\b/g, poids:3, principe:"Finir l'action dans la surface", sujet:"Finir les situations créées", kpi:"Frappes cadrées / entrées dans la surface"},
+  {id:"offensive", phase:"Transition offensive", rx:/\b(recuperations? hautes?|(?:on|nous) (?:recuper\w*|part en contre|partait en contre|partons en contre)|des la recuperation|projections?|se projet\w*|a la recuperation|en contre-attaque)\b/g, poids:3, principe:"Jouer vers l'avant à la récupération", sujet:"Jouer vers l'avant dès la récupération", kpi:"Premières passes vers l'avant réussies / récupérations"},
+  {id:"bloc", phase:"Défense organisée", rx:/\b(bloc|entre nos lignes|coulisse\w*|marquage|deuxiemes? ballons?|profondeur|dans notre dos|duels? defensifs?|bloc bas)\b/g, poids:2, principe:"Rester compacts", sujet:"Fermer l'intérieur en bloc", kpi:"Passes reçues entre nos lignes / attaques placées adverses"},
+  {id:"progression", phase:"Progression", rx:/\b(entre les lignes|entre leurs lignes|renversements?|changements? de jeu|jeu vers l'avant|avancer dans l'axe|appuis?|troisieme homme)\b/g, poids:2, principe:"Trouver un relais entre les lignes", sujet:"Trouver un relais entre les lignes", kpi:"Passes reçues entre les lignes / possessions placées"},
+  {id:"gestion", phase:"Gestion du match", rx:/\b(fin de match|dernier quart d'heure|derniers? minutes?|menait|menions|cartons?|nerv\w*|concentration|remplacements?|rythme|fatigu\w*)\b/g, poids:1, principe:"Gérer les temps faibles", sujet:"Gérer les temps faibles", kpi:"Occasions concédées après la 75e minute"}
+];
+const POSITIF = /\b(mieux(?! defend)|compacts?|soignee?s?|beaux?|belles?|bonnes?|sauve\w*|etouff\w*|on marque|ouvert le score|(?:ca|cela) pass\w*|tranquill\w*|disponible|juste|remarquable\w*|a mis (?:les|deux|son|le)|toujours couvert\w*|serein\w*|reste\w* (?:compacts?|solides?|calmes?|en place)|propre\w*|coordonn\w*|superbe\w*|plus vite|rapide\w*|rien lache|maitris\w*|reuss\w*|bien|fonctionn\w*|solides?|efficaces?|progress\w*|gagn\w*|super|excellent\w*|tres bon\w*|buts? sur centres?|recuperations? en moins|a permis|enfin|plus rapides?)\b/g;
+const NEGATIF = /\b(souffert|aurait du|aurions du|n'(?:a|ont|est|etait|etaient|avons|arriv\w*)[^.]{0,14}(?:pas|jamais|plus|personne)|ralenti\w*|coupe en deux|pris (?:le|un) |battus?|en retard|panique\w*|oubli\w*|debord\w* (?:par|sur)|deconcentr\w*|souffr\w*|pertes?|perd\w*|perdu\w*|expos\w*|cache|encaiss\w*|trop|personne|manqu\w*|difficil\w*|dos au jeu|en retard|ne couvre|seuls?|rat\w*|fautes?|subi\w*|subit|mal|contrent|contre a contre|(?:deux|trois|2|3) contre (?:deux|trois|2|3)|le but vient|jou(?:ait|ent|e) long|faibles?|lents?|aucun\w*|pas assez|jamais)\b/g;
+const compte = (s,rx) => (s.match(rx)||[]).length;
+const VIDES = new Set("le la les un une des on nous nos notre leur leurs ils elles il elle en sur par dans quand encore deux trois quatre premiere deuxieme sept six sorties sortie mais et avec sans apres avant pour contre tres trop bien mal aussi puis enfin mt".split(" "));
+
+function joueursCites(phrase, connus){
+  const out=new Set(), mots=phrase.match(/[A-Za-zÀ-ÿ'’-]+/g)||[];
+  mots.forEach((m,i)=>{ if(connus.has(m)) out.add(m); else if(i>0 && /^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(m) && !VIDES.has(plat(m))) out.add(m); });
+  const p=plat(phrase);
+  if(/\bcentra(ux|l)\b/.test(p)) out.add("Centraux");
+  if(/\blateraux\b/.test(p)) out.add("Latéraux");
+  if(/\b(notre )?gardien\b/.test(p)) out.add("Gardien");
+  return [...out].slice(0,6);
+}
+
+/** Découpe un débrief libre en observations. Garde les mots du coach, ne reformule pas. */
+function lireDebrief(texte, historique=[], adversaire=""){
+  const phrases=String(texte||"").replace(/\s+/g," ").split(/(?<=[.!?…])\s+|\s*;\s*|\n+/).map(s=>s.trim()).filter(Boolean);
+  const connus=new Set(historique.flatMap(o=>o.players||[]).filter(n=>/^[A-ZÀ-Ý][a-zà-ÿ]+$/.test(n) && !["Centraux","Latéraux","Gardien","Attaquants"].includes(n)));
+  const adv=new Set((adversaire||"").split(/\s+/));
+  phrases.forEach(p=>(p.match(/[A-Za-zÀ-ÿ'’-]+/g)||[]).forEach((m,i)=>{ if(i>0 && /^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(m) && !VIDES.has(plat(m)) && !adv.has(m)) connus.add(m); }));
+  adv.forEach(m=>connus.delete(m));
+  let periode="", dernier=null; const out=[];
+  for(const phrase of phrases){
+    const morceaux=phrase.split(/,?\s+(?=(?:mais|par contre|en revanche|sauf que)\s)/i);
+    for(let m of morceaux){
+      m=m.replace(/^(mais|par contre|en revanche|sauf que)[\s,]+/i,"").replace(/[.!…]+$/,"").trim();
+      const p=plat(m);
+      if(/\b(premiere|1re) (mi-temps|periode|mt)\b|\ben premiere\b/.test(p)) periode="1re MT";
+      if(/\b(deuxieme|seconde|2e) (mi-temps|periode|mt)\b|\ben (deuxieme|seconde)\b/.test(p)) periode="2e MT";
+      const minute=p.match(/\b(\d{1,2})e? ?min(?:ute)?s?\b/);
+      if((m.match(/[A-Za-zÀ-ÿ]+/g)||[]).length<4) continue;
+      const notes=THEMES.map(t=>({t, n:compte(p,t.rx)*t.poids})).sort((a,b)=>b.n-a.n);
+      const theme=notes[0].n ? notes[0].t : dernier;
+      if(notes[0].n) dernier=theme;
+      const plus=compte(p,POSITIF), moins=compte(p,NEGATIF);
+      const [corps,...reste]=m.split(/\s+:\s+/);
+      const cause=reste.length && corps.split(" ").length>=4 ? reste.join(" : ") : ((m.match(/\b(?:parce qu[e'’]\s*|car |à cause d[e'’]\s*)(.+)$/i)||[])[1]||"");
+      out.push({
+        phase: theme?theme.phase:"Gestion du match", principle: theme?theme.principe:"", players: joueursCites(m,connus).filter(n=>!adv.has(n)),
+        period: minute?`minute ${minute[1]}`:(theme&&theme.id==="cpa"&&!/mi-temps|en (premiere|deuxieme|seconde)/.test(p)?"":periode),
+        valence: plus>moins?"+":"-", doute: plus===moins, text: m.charAt(0).toUpperCase()+m.slice(1)+".", hypothesis: cause&&plus<=moins?cause.charAt(0).toUpperCase()+cause.slice(1)+".":"",
+        certainty: plus===moins||/\b(je crois|peut-etre|il me semble|pas sur|l'impression|je pense)\b/.test(p)?"basse":/\d|\b(vraiment|toujours|systemat\w*|deux fois|trois fois|tout de suite|a chaque)\b/.test(p)?"haute":"moyenne"
+      });
+    }
+  }
+  return out.slice(0,20);
+}
+
+function themeDe(x){
+  const p=plat([x.title,x.text,x.summary,x.principle,x.problem].filter(Boolean).join(" . "));
+  const notes=THEMES.map(t=>({t, n:compte(p,t.rx)*t.poids + (t.phase===x.phase?5:0)})).sort((a,b)=>b.n-a.n);
+  return notes[0].n?notes[0].t:null;
+}
+
+/** Trois sujets au plus : le nombre de matchs concernés passe avant le nombre de phrases. */
+function proposerSujets(observations, debriefs, dejaTraites){
+  const pris=new Set(dejaTraites.map(t=>(themeDe(t)||{}).id)), date=id=>(debriefs.find(d=>d.id===id)||{}).date||"";
+  const dernier=debriefs.map(d=>d.date||"").sort().pop()||"", groupes=new Map();
+  observations.forEach(o=>{ const t=themeDe(o); if(!t||pris.has(t.id)) return; (groupes.get(t)||groupes.set(t,[]).get(t)).push(o); });
+  return [...groupes].map(([t,obs])=>{
+    const matchs=new Set(obs.map(o=>o.debriefId)).size, moins=obs.filter(o=>o.valence==="-").length, neg=moins*2>=obs.length;
+    const recent=[...obs].sort((a,b)=>date(b.debriefId).localeCompare(date(a.debriefId)));
+    const cite=(neg?recent.find(o=>o.valence==="-"):recent[0])||recent[0];
+    return {note:matchs*4+moins*2+(recent.some(o=>date(o.debriefId)===dernier)?2:0),
+      title:neg?t.sujet:"Consolider : "+t.sujet.charAt(0).toLowerCase()+t.sujet.slice(1), phase:t.phase, valence:neg?"-":"+", kpi:t.kpi, evidenceIds:recent.map(o=>o.id),
+      summary:`${obs.length} observation${obs.length>1?"s":""} sur ${matchs} match${matchs>1?"s":""}${neg?`, dont ${moins} problème${moins>1?"s":""}`:""}. Dernière en date : « ${cite.text.replace(/\.$/,"")} ».`};
+  }).sort((a,b)=>b.note-a.note).slice(0,3).map(({note,...t})=>t);
+}
+
+/* Banque d'exercices : trois approches par thème. Point de départ, à valider par un entraîneur diplômé. */
+const EX=(approach,title,setup,constraint,expected,why,success,tradeoff,cues)=>({approach,title,setup,constraint,expected,why,success,tradeoff,cues});
+const EXERCICES = {
+  sortie:[
+    EX("decouverte","Jeu de position 4 contre 4 + 3","30 × 25 m, 4 contre 4 et 3 jokers, 5 × 3 min, récupération 1 min.","Réception orientée obligatoire pour le joker central.","Les porteurs trouvent seuls le joueur libre derrière la première pression.","Le surnombre laisse chercher la solution sans la donner.","Au moins 8 passes trouvées vers le joker central par série.","Peu de lien avec les distances réelles du match.",["Regarde avant de recevoir","Oriente ton corps","Trouve le troisième"]),
+    EX("repetition","Rondo 4 contre 2, 6 au centre","12 × 12 m, 4 contre 2 avec le 6 au centre, 6 × 2 min.","Point bonus si le 6 reçoit de profil et rejoue vers l'avant.","Le 6 se démarque de l'ombre du pressant et reçoit de profil.","Beaucoup de répétitions du même geste sous pression courte.","6 réceptions orientées sur 10.","Fatigue mentale rapide : séries courtes.",["Sors de l'ombre","Profil ouvert","Joue vite devant"]),
+    EX("realisme","6 et gardien contre 4 pressants","Demi-terrain, 7 contre 4, deux mini-buts à 45 m, 5 × 4 min.","But valable seulement après une passe reçue par le 6 ; 3 touches maximum pour les centraux.","L'équipe attire puis ressort par le 6 ou le latéral opposé.","Reproduit la première pression rencontrée en match.","6 sorties réussies sur 10 tentatives en fin d'exercice.","Risque de forcer la sortie courte quand le jeu long est meilleur.",["Attire, puis joue","Reçois de profil","Change de côté"])],
+  perte:[
+    EX("decouverte","7 contre 7 à deux ballons","45 × 35 m, 7 contre 7, second ballon lancé par le coach à la perte, 4 × 4 min.","Aucune : le coach relance où l'équipe est mal placée.","Les joueurs découvrent qui doit rester derrière le ballon.","L'erreur de placement est punie tout de suite, sans consigne.","Moins de 2 buts encaissés par série.","Désordre volontaire, à cadrer en temps.",["Qui reste ?","Ferme l'axe","Communique"]),
+    EX("repetition","7 contre 7 + 2, règle des 5 secondes","40 × 35 m, 7 contre 7 et 2 jokers, 4 × 4 min, récupération 1 min.","Point bonus pour une récupération en moins de 5 s ; un seul latéral au-delà du ballon.","Pression immédiate sur le porteur et couverture derrière.","Multiplie les pertes pour automatiser la réaction.","1 récupération sur 2 en moins de 5 s.","Moins de monde dans la surface adverse.",["Premier : presse","Deuxième : ferme l'axe","Un latéral reste"]),
+    EX("realisme","Attaque placée 8 contre 6, retour 3 contre 2","Deux tiers de terrain, 8 contre 6, contre adverse vers le grand but, 6 × 3 min.","Trois joueurs obligatoires derrière le ballon.","L'équipe attaque en gardant une supériorité derrière.","Reproduit la situation de contre subie en match.","Aucun contre à égalité numérique sur les deux dernières séries.","Attaque moins fournie, à assumer.",["Trois derrière","Retarde le porteur","Oriente vers la ligne"])],
+  cpa:[
+    EX("decouverte","Corners en jeu libre, 8 contre 8","Surface réelle, 8 contre 8, 10 corners par côté, rotation des rôles.","L'équipe choisit seule son organisation entre deux séries.","Les joueurs identifient la zone faible et s'y répartissent.","L'organisation est mieux tenue quand elle vient du groupe.","Moins de 3 ballons touchés en premier par l'adversaire sur 10.","Temps d'échange à limiter.",["Qui prend la zone ?","Parlez","Attaquez le ballon"]),
+    EX("repetition","Duel au second poteau","Demi-surface, 2 contre 2 sur ballons brossés, 4 × 8 ballons.","Départ dans le dos de l'adversaire direct.","Le défenseur garde le contact visuel et attaque le ballon.","Isole le duel perdu en match.","6 duels gagnés sur 8.","Charge de sauts : pas la veille du match.",["Vois ballon et joueur","Pars avant lui","Dégage haut"]),
+    EX("realisme","Corners adverses réels, puis contre","Terrain réel, 11 contre 9, corners des trois derniers adversaires, 12 ballons.","Le jeu continue 10 s après le dégagement.","Zone tenue, premier ballon gagné, sortie rapide.","Mêmes trajectoires et même nombre de joueurs qu'en match.","Aucun but et 3 sorties propres sur 12.","Demande un tireur régulier.",["Zone d'abord","Premier ballon","Sortez vite"])],
+  pressing:[
+    EX("decouverte","4 contre 4 à quatre buts","30 × 25 m, 4 contre 4, deux buts par équipe, 5 × 3 min.","Un but après récupération haute vaut 2.","L'équipe trouve seule quand sortir ensemble.","Les quatre buts obligent à choisir un côté.","3 récupérations hautes par série.","Peu de repères de poste.",["Ensemble ou pas","Ferme un côté","Avance au contrôle"]),
+    EX("repetition","Déclencheur : passe en retrait","45 × 40 m, 6 contre 6, 6 × 2 min.","Tous avancent de 10 m sur chaque passe en retrait adverse.","Premier joueur sur le porteur, les autres ferment les lignes.","Un seul déclencheur, répété jusqu'à l'automatisme.","8 déclenchements collectifs sur 10.","Laisse de l'espace dans le dos.",["Passe en retrait : go","Cadre le porteur","Ferme l'intérieur"]),
+    EX("realisme","Bloc haut 8 contre 8 + gardien","Demi-terrain plus 10 m, 8 contre 8, relance du gardien adverse, 5 × 4 min.","Récupération sous 8 s, sinon repli derrière la ligne médiane.","L'équipe presse ensemble puis sait renoncer.","Reproduit la relance adverse et le choix de rester haut.","4 pressings sur 10 suivis d'une récupération.","Exigeant : loin du match.",["Tous ou personne","8 secondes","Repli si battu"])],
+  finition:[
+    EX("decouverte","5 contre 4 vers la surface","35 × 40 m, 5 contre 4 et gardien, 8 attaques par équipe.","Aucune limite de touches.","Les attaquants trouvent la meilleure position de frappe.","Le surnombre crée la situation, le choix reste libre.","5 frappes cadrées sur 8 attaques.","Défenseurs souvent battus : tourner les rôles.",["Lève la tête","Attaque l'espace","Choisis tôt"]),
+    EX("repetition","Centre en retrait, trois courses","Surface réelle, vagues de 4, 6 ballons par côté.","Une course au premier poteau, une au point de penalty, une au second.","Les trois zones sont occupées à chaque centre.","Fixe les courses autour d'un même centre.","7 frappes cadrées sur 12.","Peu d'opposition.",["Trois zones","Course tardive","Cadre d'abord"]),
+    EX("realisme","Attaque-défense 7 contre 6, 12 secondes","Demi-terrain, 7 contre 6 et gardien, 5 × 3 min.","Frappe obligatoire en moins de 12 s après l'entrée dans le dernier tiers.","Décision rapide dans la surface malgré l'opposition.","Même densité et même urgence qu'en match.","1 but toutes les 4 attaques.","Peut pousser à frapper trop tôt.",["Entre vite","Remise en retrait","Suis le ballon"])],
+  offensive:[
+    EX("decouverte","Trois zones, récupérer et sortir","45 × 30 m en 3 zones, 6 contre 6, 5 × 3 min.","But doublé si le ballon change de zone en moins de 5 s.","Les joueurs cherchent la première passe vers l'avant.","La règle récompense la vitesse sans imposer le chemin.","4 sorties de zone rapides par série.","Jeu haché au début.",["Regarde devant","Écarte-toi","Accompagne"]),
+    EX("repetition","Récupération puis passe verticale","30 × 20 m, 5 contre 3, 8 × 90 s.","La première passe après récupération doit aller vers l'avant.","Appui immédiat, soutien, course en profondeur.","Répète le premier geste après la récupération.","7 premières passes réussies sur 10.","Peut faire oublier la conservation.",["Devant d'abord","Appui-soutien","Cours au-delà"]),
+    EX("realisme","Bloc médian, départ à 40 m","Trois quarts de terrain, 9 contre 9, 5 × 4 min.","10 s pour finir après la récupération.","Sortie rapide avec au moins trois joueurs.","Reproduit les récupérations médianes du match.","1 frappe sur 3 récupérations.","Équipe étirée si la frappe manque.",["Trois joueurs","Largeur opposée","Finis l'action"])],
+  bloc:[
+    EX("decouverte","6 contre 6, but intérieur","40 × 35 m, 6 contre 6, porte centrale à défendre, 5 × 3 min.","But par la porte centrale vaut 3, ailleurs 1.","Le bloc se resserre de lui-même vers l'axe.","Le barème montre où est le danger.","Moins de 2 passes par la porte par série.","Couloirs concédés.",["Serrez l'axe","Avancez ensemble","Parlez"]),
+    EX("repetition","Coulissement en deux lignes","50 × 25 m, 8 défenseurs contre 8 passeurs, 6 × 2 min.","10 m maximum entre les deux lignes.","Les lignes coulissent à la vitesse du ballon.","Isole les distances, sans duel.","Aucune passe entre les lignes sur 10 circulations.","Peu de duels.",["10 m","Vitesse du ballon","Regarde ton dos"]),
+    EX("realisme","Bloc 9 contre 10, attaque placée","Demi-terrain, 9 contre 10, 5 × 4 min.","But adverse doublé après une passe reçue entre les lignes.","Compacité tenue malgré l'infériorité.","Même circulation adverse qu'en match.","Moins de 3 passes entre les lignes par série.","Peu de travail avec ballon.",["Compacts","Sortez au contrôle","Couvrez"])]
+};
+EXERCICES.progression=EXERCICES.sortie; EXERCICES.gestion=EXERCICES.bloc;
+function exercicesPour(dec){
+  const t=themeDe(dec)||THEMES[1], ref=t.id==="sortie"||t.id==="perte";
+  return EXERCICES[t.id].map(o=>({...o, cues:[...o.cues], fromGraph:ref}));
+}
+
+/** Répond en citant les débriefs. Aucune génération : recherche, comptage, citation. */
+function repondreMemoire(question, {debriefs, observations, decisions}){
+  const q=plat(question), forme=(question.match(/\d-\d-\d(?:-\d)?/)||[])[0]||"", freq=/\b(souvent|reviennent|revient|recurrent\w*|principaux|depuis le debut)\b/.test(q);
+  const themes=THEMES.map(t=>({t,n:compte(q,t.rx)+(q.includes(plat(t.phase))?2:0)+(t.id==="sortie"&&/pressing/.test(q)?1:0)})).filter(x=>x.n).sort((a,b)=>b.n-a.n).map(x=>x.t);
+  const noms=[...new Set(observations.flatMap(o=>o.players||[]))].filter(n=>q.split(/[^a-z]+/).includes(plat(n)));
+  const deb=id=>debriefs.find(d=>d.id===id)||{}, quand=o=>deb(o.debriefId).date||"";
+  let obs=observations.filter(o=>(!forme||deb(o.debriefId).shape===forme)&&(!noms.length||noms.some(n=>(o.players||[]).includes(n))));
+  if(themes.length&&!freq) obs=obs.filter(o=>{ const t=themeDe(o); return t&&themes.includes(t); });
+  obs=[...obs].sort((a,b)=>quand(a).localeCompare(quand(b)));
+  const L=[], cite=o=>`${fmtDate(quand(o))}, ${deb(o.debriefId).opponent||"match"} : ${o.text}`;
+  if(!observations.length) return "La mémoire est vide. Faites un premier débrief, puis reposez la question.";
+  if(freq){
+    const g=new Map(); obs.filter(o=>o.valence==="-").forEach(o=>{ const t=themeDe(o); if(t) (g.get(t)||g.set(t,[]).get(t)).push(o); });
+    const rang=[...g].map(([t,l])=>({t,l,m:new Set(l.map(o=>o.debriefId)).size})).sort((a,b)=>b.m-a.m||b.l.length-a.l.length).slice(0,3);
+    if(!rang.length) return "Aucun problème noté pour ce filtre.";
+    L.push("Les problèmes les plus fréquents, comptés en matchs :"); rang.forEach((r,i)=>L.push(`${i+1}. ${r.t.sujet} : ${r.m} match${r.m>1?"s":""}. Dernier exemple, ${cite(r.l[r.l.length-1])}`));
+    return L.join("\n");
+  }
+  const decs=decisions.filter(d=>{ const t=themeDe(d); return !themes.length||(t&&themes.includes(t)); });
+  if(!obs.length&&!(themes.length&&decs.length)) return `Rien dans la mémoire${forme?` contre un ${forme}`:""}${noms.length?` sur ${noms.join(", ")}`:""}. Notez-le au prochain débrief pour pouvoir répondre.`;
+  const plus=obs.filter(o=>o.valence==="+"), moins=obs.filter(o=>o.valence==="-");
+  if(moins.length){ L.push("Ce qui a posé problème :"); moins.slice(-4).forEach(o=>L.push("− "+cite(o))); }
+  if(plus.length){ L.push((L.length?"\n":"")+"Ce qui a semblé fonctionner :"); plus.slice(-4).forEach(o=>L.push("+ "+cite(o))); }
+  if(themes.length&&decs.length){ L.push("\nCe que nous avons essayé :"); decs.slice(0,2).forEach(d=>L.push(`• ${d.title}. ${d.intervention?`Travaillé avec « ${d.intervention.title} »${d.workedAt?` le ${fmtDate(d.workedAt)}`:""}. `:""}Revues : ${(d.reviews||[]).filter(r=>r.verdict&&r.verdict!=="na").map(r=>`${r.verdict}${r.count?` (${r.count})`:""}`).join(", ")||"aucune"}.`)); }
+  if(new Set(obs.map(o=>o.debriefId)).size<3) L.push("\nMoins de trois matchs concernés : à prendre comme une piste.");
+  return L.join("\n");
+}
+
+/* ---------- mémoire du navigateur : même interface que la base partagée ---------- */
+const CLE_LOCALE="boucle-memoire-v1";
+function dbLocale(){
+  const COLS=["debriefs","observations","topics","decisions"], abonnes=[];
+  const neuf=()=>{ const m={"meta/team":{...EXAMPLE.team}}; COLS.forEach(c=>EXAMPLE[c].forEach(({id,...x})=>{ m[c+"/"+id]=x; })); return JSON.parse(JSON.stringify(m)); };
+  let m=null; try{ m=JSON.parse(localStorage.getItem(CLE_LOCALE)||"null"); }catch(e){}
+  if(!m||typeof m!=="object") m=neuf();
+  const vue=k=>k.includes("/")?{exists:!!m[k], data:()=>m[k]}:{docs:Object.keys(m).filter(x=>x.startsWith(k+"/")).map(x=>({id:x.slice(k.length+1), data:()=>m[x]}))};
+  const garder=()=>{ try{ localStorage.setItem(CLE_LOCALE,JSON.stringify(m)); }catch(e){ S.sansStockage=true; } };
+  const change=k=>{ garder(); abonnes.filter(a=>a.k===k||a.k===k.split("/")[0]).forEach(a=>a.f(vue(a.k))); };
+  const suivre=k=>f=>{ abonnes.push({k,f}); f(vue(k)); };
+  const doc=k=>({id:k.split("/")[1], onSnapshot:suivre(k), set:async v=>{ m[k]=JSON.parse(JSON.stringify(v)); change(k); }, update:async v=>{ m[k]={...m[k],...JSON.parse(JSON.stringify(v))}; change(k); }, delete:async()=>{ delete m[k]; change(k); }});
+  let n=0;
+  return {doc, collection:c=>({onSnapshot:suivre(c), doc:id=>doc(c+"/"+(id||Date.now().toString(36)+(n++).toString(36)+Math.random().toString(36).slice(2,6)))}),
+    reinitialiser(){ m=neuf(); garder(); abonnes.forEach(a=>a.f(vue(a.k))); }};
+}
+/* ---------- assistant : modèle de l'hébergeur s'il existe, règles locales sinon ---------- */
 function aiError(e){
   const c=e && e.code;
-  if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){ S.ai=false; return "Claude n'est pas autorisé dans cette vue."; }
+  if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){ S.ai=false; return "L'assistant n'est pas autorisé dans cette vue."; }
   if(c==="rate_limited") return "Trop de demandes pour le moment. Réessayez dans quelques minutes.";
   if(c==="invalid_json"||c==="empty_completion") return "La réponse n'était pas exploitable. Réessayez.";
-  if(c==="refused") return "Claude n'a pas traité ce texte. Reformulez-le.";
+  if(c==="refused") return "L'assistant n'a pas traité ce texte. Reformulez-le.";
   if(c==="cancelled") return "";
   return "La demande a échoué. Réessayez.";
 }
@@ -592,6 +761,11 @@ const teamLine = () => `${S.team.level==="academie"?"académie":S.team.level==="
 
 async function extract(){
   const c=S.cap; if(!c.text.trim()){ c.error="Dictez ou écrivez au moins quelques phrases."; render(); return; }
+  if(S.local){
+    c.error=""; c.extracted=lireDebrief(c.text,S.observations,c.opponent).map(o=>({...o,keep:true}));
+    if(c.extracted.length){ c.step="confirm"; window.scrollTo({top:0}); } else c.error="Aucune observation trouvée. Ajoutez des faits de jeu précis.";
+    render(); return;
+  }
   c.busy=true; c.error=""; render();
   const prompt=`Tu assistes le staff d'une équipe de football (${teamLine()}). Transforme le débrief d'après-match ci-dessous en observations footballistiques structurées.
 Règles :
@@ -628,7 +802,7 @@ async function confirmDebrief(){
   const now=new Date().toISOString(), us=c.us===""?"":Number(c.us), them=c.them===""?"":Number(c.them);
   const dref=db.collection("debriefs").doc();
   await dref.set({date:c.date, opponent:c.opponent.trim(), shape:c.shape, us, them, text:c.text, author:uid||"", createdAt:now});
-  for(const o of keep){ const {keep:_k, ...body}=o; await db.collection("observations").doc().set({...body, debriefId:dref.id, createdAt:now, author:uid||""}); }
+  for(const o of keep){ const {keep:_k, doute:_d, ...body}=o; await db.collection("observations").doc().set({...body, debriefId:dref.id, createdAt:now, author:uid||""}); }
   for(const [id,r] of revs){
     const d=byId(S.decisions,id);
     const reviews=[...(d.reviews||[]), {debriefId:dref.id, date:c.date, opponent:c.opponent.trim(), result:resultOf(us,them), verdict:r.verdict, example:(r.example||"").trim(), count:(r.count||"").trim()}];
@@ -643,6 +817,15 @@ async function refreshTopics(){
   const sj=S.sujets; if(sj.busy) return;
   const obs=realOnly(S.observations);
   if(!obs.length){ sj.error="Aucune observation à analyser."; render(); return; }
+  if(S.local){
+    const neufs=proposerSujets(obs,realOnly(S.debriefs),S.topics.filter(t=>t.status!=="open"||(t.example&&obs.some(o=>o.example))));
+    sj.error=neufs.length?"":"Pas de nouveau sujet : tout ce qui revient est déjà traité.";
+    if(neufs.length){
+      for(const t of S.topics.filter(t=>t.status==="open"&&!t.example)) await db.doc("topics/"+t.id).delete();
+      const le=new Date().toISOString(); for(const t of neufs) await db.collection("topics").doc().set({...t,status:"open",createdAt:le});
+    }
+    render(); return;
+  }
   sj.busy=true; sj.error=""; render();
   const recentDeb=[...realOnly(S.debriefs)].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,8).map(d=>d.id);
   const pool=obs.filter(o=>recentDeb.includes(o.debriefId)).slice(0,160);
@@ -686,6 +869,7 @@ async function createDecision(topicId){
 
 async function turnIntoTraining(id){
   const st=S.dec, d=byId(S.decisions,id); if(st.busy[id]) return;
+  if(S.local){ st.open[id]=true; await db.doc("decisions/"+id).update({options:exercicesPour(d)}); return; }
   st.busy[id]=true; st.error[id]=""; st.open[id]=true; render();
   const ev=(d.evidenceIds||[]).map(x=>byId(S.observations,x)).filter(Boolean).map(o=>`- ${o.text}${o.hypothesis?" (hypothèse : "+o.hypothesis+")":""}`).join("\n");
   const graph=GRAPH[d.phase];
@@ -716,6 +900,7 @@ Réponds uniquement en JSON : {"options":[{"approach":"decouverte","title":"","w
 let memCtl=null;
 async function ask(){
   const m=S.mem; if(!m.q.trim()||m.busy) return;
+  if(S.local){ m.error=""; m.answer=repondreMemoire(m.q,{debriefs:realOnly(S.debriefs),observations:realOnly(S.observations),decisions:realOnly(S.decisions)}); render(); return; }
   m.busy=true; m.answer=""; m.error=""; render();
   const debs=realOnly(S.debriefs), obs=realOnly(S.observations), decs=realOnly(S.decisions);
   const dLines=[...debs].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(d=>{
@@ -748,19 +933,15 @@ async function clearExamples(){
 }
 
 /* ---------- démarrage ---------- */
-function loadExampleLocal(){
-  S.team={...EXAMPLE.team}; S.debriefs=EXAMPLE.debriefs; S.observations=EXAMPLE.observations; S.topics=EXAMPLE.topics; S.decisions=EXAMPLE.decisions;
-}
 const use = n => (window.claude && typeof window.claude.use==="function") ? window.claude.use(n).catch(()=>null) : Promise.resolve(null);
 render();
 (async()=>{
   const [d, s, u] = await Promise.all([use("db"), use("sample"), use("user")]);
   sample=s; S.ai = s ? null : false;
-  if(!d){ S.mode="demo"; S.canWrite=false; loadExampleLocal(); render(); return; }
-  db=d;
-  if(u){ try{ uid=await u.id(); }catch(_){} try{ const w=await u.can("data.write"); S.canWrite = w!==false; }catch(_){ S.canWrite=true; } } else S.canWrite=true;
+  S.local=!d; db=d||dbLocale();
+  if(u&&d){ try{ uid=await u.id(); }catch(_){} try{ const w=await u.can("data.write"); S.canWrite = w!==false; }catch(_){ S.canWrite=true; } } else S.canWrite=true;
   const got=new Set();
-  const mark=k=>{ got.add(k); if(got.size>=5) S.mode="live"; render(); };
+  const mark=k=>{ got.add(k); if(got.size>=5) S.mode=S.local?"local":"live"; render(); };
   const sort=(arr,f)=>arr.sort((a,b)=>String(a[f]||"").localeCompare(String(b[f]||"")));
   const onErr=e=>{ if(e && e.code==="revoked"){ S.canWrite=false; } render(); };
   db.doc("meta/team").onSnapshot(sn=>{ S.team = sn.exists ? {name:"",level:"semi-pro",category:"", ...sn.data()} : {name:"",level:"semi-pro",category:""}; mark("team"); }, onErr);

@@ -6,9 +6,9 @@ function vMemoire(){
   return `<section class="sect"><div><p class="eyebrow">Mémoire du staff</p><h2>Interroger la saison</h2></div>
     <div class="card"><label class="f" for="q">Votre question<input type="text" id="q" data-bind="mem.q" value="${esc(m.q)}" placeholder="Contre les 4-4-2, qu'avons-nous essayé ?"></label>
       <div class="qchips">${qs.map((q,i)=>`<button type="button" data-action="q" data-i="${i}">${esc(q)}</button>`).join("")}</div>
-      <div class="row">${m.busy?`<button class="btn" data-action="stop" type="button">Arrêter</button>`:`<button class="btn primary" data-action="ask" type="button" ${S.ai===false?"disabled":""}>Demander</button>`}</div>
+      <div class="row">${m.busy?`<button class="btn" data-action="stop" type="button">Arrêter</button>`:`<button class="btn primary" data-action="ask" type="button" ${!peutAider()?"disabled":""}>Demander</button>`}</div>
       ${m.error?`<div class="banner err"><div>${esc(m.error)}</div></div>`:""}
-      ${m.busy&&!m.answer?thinking("Claude relit vos débriefs, décisions et revues…"):""}
+      ${m.busy&&!m.answer?thinking("Relecture des débriefs, décisions et revues…"):""}
       ${m.answer?`<div class="answer" id="answer">${esc(m.answer)}</div><p class="small muted">Réponse construite uniquement à partir de votre mémoire. Une évolution observée n'est pas une preuve de cause.</p>`:""}
     </div>
     <div class="card"><div class="secthead"><div><p class="eyebrow">Parcourir</p><h3>${obs.length} observation${obs.length>1?"s":""}</h3></div></div>

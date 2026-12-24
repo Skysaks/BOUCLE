@@ -6,7 +6,7 @@ Boucle est une application monopage en JavaScript sans dépendance, livrée en u
 
 ```
 src/index.html ──┐
-src/styles/*.css ├─ scripts/build.mjs ──► dist/boucle.html (≈ 245 Ko, autonome)
+src/styles/*.css ├─ scripts/build.mjs ──► dist/boucle.html (≈ 270 Ko, autonome)
 src/fonts/*.woff2┤     • <link rel="stylesheet"> → <style> (url() des polices → data:font/woff2)
 src/js/*.js ─────┘     • <script src> d'un même data-bundle → un seul <script>
 ```
@@ -25,8 +25,9 @@ src/js/*.js ─────┘     • <script src> d'un même data-bundle → u
 | `04-rendu.js` | `render()`, en-tête (chaîne et onglets), bandeaux d'état |
 | `05-debrief.js` … `09-boucles.js` | une fonction de vue par onglet, qui renvoie du HTML |
 | `10-interactions.js` | délégation d'événements : `data-bind` (champs → état), `data-action` (boutons → actions) |
-| `11-assistant.js` | appels au modèle de langage : extraction, sujets, exercices, mémoire ; messages d'erreur |
-| `12-demarrage.js` | négociation avec l'hébergeur, bascule en démonstration, abonnements temps réel |
+| `11-regles-locales.js` | moteur sans IA : `lireDebrief`, `proposerSujets`, `exercicesPour`, `repondreMemoire` ; `dbLocale()`, base dans `localStorage` avec la même interface que celle de l'hébergeur |
+| `12-assistant.js` | extraction, sujets, exercices, mémoire : par le modèle de langage s'il est là, sinon par le moteur local ; messages d'erreur |
+| `13-demarrage.js` | négociation avec l'hébergeur, bascule sur le navigateur seul, abonnements |
 
 ## Modèle de données
 
@@ -58,11 +59,11 @@ Toutes les valeurs insérées dans le HTML passent par `esc()`.
 
 ## Hébergeur et mode démonstration
 
-Au démarrage, `12-demarrage.js` demande trois capacités à la plateforme d'hébergement (`window.claude.use`) : `db` (base de documents temps réel), `sample` (modèle de langage) et `user` (identité, droits).
+Au démarrage, `13-demarrage.js` demande trois capacités à la plateforme d'hébergement (`window.claude.use`) : `db` (base de documents temps réel), `sample` (modèle de langage) et `user` (identité, droits).
 
-- **Aucune capacité** (fichier ouvert depuis le disque, GitHub Pages) : mode démonstration, saison d'exemple en mémoire, lecture seule.
+- **Aucune capacité** (fichier ouvert depuis le disque, GitHub Pages) : `dbLocale()` prend la place de la base (clé `boucle-memoire-v1`), saison d'exemple au premier lancement, moteur de règles à la place du modèle. Mêmes écrans, mêmes écritures.
 - **Base disponible** : cinq abonnements `onSnapshot` ; l'interface passe en mode connecté quand les cinq ont répondu. Les droits d'écriture viennent de `user.can("data.write")`.
-- **Modèle indisponible** : la saisie manuelle reste possible ; les fonctions d'assistance sont masquées.
+- **Modèle indisponible** : la saisie manuelle reste possible ; le moteur local prend le relais.
 
 Les réponses du modèle sont demandées en JSON, puis filtrées et bornées côté client (valeurs d'énumération vérifiées, longueurs tronquées, 20 observations au plus) avant toute écriture.
 
@@ -71,6 +72,7 @@ Les réponses du modèle sont demandées en JSON, puis filtrées et bornées cô
 | Fichier | Vérifie |
 |---|---|
 | `tests/build.test.mjs` | `dist/` à jour, document complet (langue, encodage, viewport, titre, description), aucune ressource externe, aucun fichier orphelin dans `src/`, aucune donnée personnelle |
+| `tests/regles.test.mjs` | moteur local : lecture, sujets, banque d'exercices, mémoire, et un seuil de réussite sur `corpus-debriefs.json` (20 phrases de mise au point, 16 de contrôle) |
 | `tests/e2e/app.spec.mjs` | ouverture hors ligne sans erreur ni requête, absence de débordement horizontal, parcours des cinq vues et de la chaîne ; en 1440 × 900 et en 390 × 844 tactile |
 
 Les parcours sont décrits dans `build.config.json` (`e2e.flows`), ce qui garde le fichier de test générique.

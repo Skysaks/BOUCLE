@@ -1,10 +1,10 @@
-/* ---------- appels à Claude ---------- */
+/* ---------- assistant : modèle de l'hébergeur s'il existe, règles locales sinon ---------- */
 function aiError(e){
   const c=e && e.code;
-  if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){ S.ai=false; return "Claude n'est pas autorisé dans cette vue."; }
+  if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){ S.ai=false; return "L'assistant n'est pas autorisé dans cette vue."; }
   if(c==="rate_limited") return "Trop de demandes pour le moment. Réessayez dans quelques minutes.";
   if(c==="invalid_json"||c==="empty_completion") return "La réponse n'était pas exploitable. Réessayez.";
-  if(c==="refused") return "Claude n'a pas traité ce texte. Reformulez-le.";
+  if(c==="refused") return "L'assistant n'a pas traité ce texte. Reformulez-le.";
   if(c==="cancelled") return "";
   return "La demande a échoué. Réessayez.";
 }
@@ -12,6 +12,11 @@ const teamLine = () => `${S.team.level==="academie"?"académie":S.team.level==="
 
 async function extract(){
   const c=S.cap; if(!c.text.trim()){ c.error="Dictez ou écrivez au moins quelques phrases."; render(); return; }
+  if(S.local){
+    c.error=""; c.extracted=lireDebrief(c.text,S.observations,c.opponent).map(o=>({...o,keep:true}));
+    if(c.extracted.length){ c.step="confirm"; window.scrollTo({top:0}); } else c.error="Aucune observation trouvée. Ajoutez des faits de jeu précis.";
+    render(); return;
+  }
   c.busy=true; c.error=""; render();
   const prompt=`Tu assistes le staff d'une équipe de football (${teamLine()}). Transforme le débrief d'après-match ci-dessous en observations footballistiques structurées.
 Règles :
@@ -48,7 +53,7 @@ async function confirmDebrief(){
   const now=new Date().toISOString(), us=c.us===""?"":Number(c.us), them=c.them===""?"":Number(c.them);
   const dref=db.collection("debriefs").doc();
   await dref.set({date:c.date, opponent:c.opponent.trim(), shape:c.shape, us, them, text:c.text, author:uid||"", createdAt:now});
-  for(const o of keep){ const {keep:_k, ...body}=o; await db.collection("observations").doc().set({...body, debriefId:dref.id, createdAt:now, author:uid||""}); }
+  for(const o of keep){ const {keep:_k, doute:_d, ...body}=o; await db.collection("observations").doc().set({...body, debriefId:dref.id, createdAt:now, author:uid||""}); }
   for(const [id,r] of revs){
     const d=byId(S.decisions,id);
     const reviews=[...(d.reviews||[]), {debriefId:dref.id, date:c.date, opponent:c.opponent.trim(), result:resultOf(us,them), verdict:r.verdict, example:(r.example||"").trim(), count:(r.count||"").trim()}];
@@ -63,6 +68,15 @@ async function refreshTopics(){
   const sj=S.sujets; if(sj.busy) return;
   const obs=realOnly(S.observations);
   if(!obs.length){ sj.error="Aucune observation à analyser."; render(); return; }
+  if(S.local){
+    const neufs=proposerSujets(obs,realOnly(S.debriefs),S.topics.filter(t=>t.status!=="open"||(t.example&&obs.some(o=>o.example))));
+    sj.error=neufs.length?"":"Pas de nouveau sujet : tout ce qui revient est déjà traité.";
+    if(neufs.length){
+      for(const t of S.topics.filter(t=>t.status==="open"&&!t.example)) await db.doc("topics/"+t.id).delete();
+      const le=new Date().toISOString(); for(const t of neufs) await db.collection("topics").doc().set({...t,status:"open",createdAt:le});
+    }
+    render(); return;
+  }
   sj.busy=true; sj.error=""; render();
   const recentDeb=[...realOnly(S.debriefs)].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,8).map(d=>d.id);
   const pool=obs.filter(o=>recentDeb.includes(o.debriefId)).slice(0,160);
@@ -106,6 +120,7 @@ async function createDecision(topicId){
 
 async function turnIntoTraining(id){
   const st=S.dec, d=byId(S.decisions,id); if(st.busy[id]) return;
+  if(S.local){ st.open[id]=true; await db.doc("decisions/"+id).update({options:exercicesPour(d)}); return; }
   st.busy[id]=true; st.error[id]=""; st.open[id]=true; render();
   const ev=(d.evidenceIds||[]).map(x=>byId(S.observations,x)).filter(Boolean).map(o=>`- ${o.text}${o.hypothesis?" (hypothèse : "+o.hypothesis+")":""}`).join("\n");
   const graph=GRAPH[d.phase];
@@ -136,6 +151,7 @@ Réponds uniquement en JSON : {"options":[{"approach":"decouverte","title":"","w
 let memCtl=null;
 async function ask(){
   const m=S.mem; if(!m.q.trim()||m.busy) return;
+  if(S.local){ m.error=""; m.answer=repondreMemoire(m.q,{debriefs:realOnly(S.debriefs),observations:realOnly(S.observations),decisions:realOnly(S.decisions)}); render(); return; }
   m.busy=true; m.answer=""; m.error=""; render();
   const debs=realOnly(S.debriefs), obs=realOnly(S.observations), decs=realOnly(S.decisions);
   const dLines=[...debs].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(d=>{

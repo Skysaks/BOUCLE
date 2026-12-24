@@ -5,6 +5,7 @@ const resultOf = (us,them) => (us===""||them===""||us==null||them==null) ? "" : 
 const byId = (arr,id) => arr.find(x=>x.id===id);
 const realOnly = arr => { const real = arr.filter(x=>!x.example); return real.length ? real : arr; };
 const hasExamples = () => [S.debriefs,S.observations,S.topics,S.decisions].some(a=>a.some(x=>x.example)) || S.team.example;
+const peutAider = () => S.local || S.ai!==false;
 const pct = (a,b) => b ? Math.round(100*a/b) : null;
 
 function debriefLabel(id){ const d=byId(S.debriefs,id); if(!d) return "match supprimé"; const r=resultOf(d.us,d.them); return `${fmtDate(d.date)} · ${d.opponent||"adversaire"}${d.shape?` (${d.shape})`:""}${r?` · ${d.us}-${d.them}`:""}`; }

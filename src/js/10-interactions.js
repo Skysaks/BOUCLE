@@ -26,7 +26,7 @@ document.addEventListener("click", async e=>{
     if(a==="extract") return await extract();
     if(a==="manual"){ S.cap.step="confirm"; S.cap.extracted=[]; S.cap.error=""; render(); return; }
     if(a==="manual-add"){ const txt=$("m-text").value.trim(); if(!txt) return; S.cap.extracted.push({phase:$("m-phase").value, valence:$("m-val").value, text:txt, principle:"", players:[], period:"", hypothesis:"", certainty:"moyenne", keep:true}); render(); return; }
-    if(a==="flip"){ const o=S.cap.extracted[Number(el.dataset.i)]; o.valence=o.valence==="+"?"-":"+"; render(); return; }
+    if(a==="flip"){ const o=S.cap.extracted[Number(el.dataset.i)]; o.valence=o.valence==="+"?"-":"+"; o.doute=false; render(); return; }
     if(a==="back-write"){ S.cap.step="write"; render(); return; }
     if(a==="confirm") return await confirmDebrief();
     if(a==="new-debrief"){ S.cap.done=null; S.cap.step="write"; render(); return; }
@@ -47,6 +47,7 @@ document.addEventListener("click", async e=>{
     if(a==="stop"){ memCtl && memCtl.abort(); return; }
     if(a==="save-team"){ await db.doc("meta/team").set({name:S.team.name.trim(), level:S.team.level, category:S.team.category.trim(), updatedAt:new Date().toISOString()}); S.set.msg="Enregistré"; render(); setTimeout(()=>{S.set.msg="";render();},2000); return; }
     if(a==="clear-examples") return await clearExamples();
+    if(a==="reset-local"){ db.reinitialiser(); S.view="debrief"; render(); return; }
   }catch(err){ dbFail(err); }
 });
 function dbFail(err){
